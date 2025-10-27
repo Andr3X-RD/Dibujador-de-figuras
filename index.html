@@ -1,0 +1,609 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dibujador de Figuras a Lápiz</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            background: linear-gradient(135deg, #f5f7fa 0%, #c3cfe2 100%);
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            padding: 20px;
+            color: #333;
+        }
+        
+        .container {
+            max-width: 900px;
+            width: 100%;
+            text-align: center;
+        }
+        
+        h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            color: #e74c3c;
+            text-shadow: 1px 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .subtitle {
+            font-size: 1.2rem;
+            margin-bottom: 30px;
+            color: #555;
+        }
+        
+        .canvas-container {
+            position: relative;
+            margin: 0 auto 30px;
+            width: 600px;
+            height: 400px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            border-radius: 10px;
+            overflow: hidden;
+            background-color: #fff;
+        }
+        
+        canvas {
+            display: block;
+            background-color: #f9f9f9;
+        }
+        
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+        
+        .figure-buttons, .speed-buttons, .color-buttons, .fill-buttons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        button {
+            padding: 10px 20px;
+            font-size: 1rem;
+            border: none;
+            border-radius: 50px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            font-weight: 600;
+        }
+        
+        .figure-btn {
+            background-color: #3498db;
+            color: white;
+        }
+        
+        .figure-btn:hover {
+            background-color: #2980b9;
+            transform: translateY(-2px);
+        }
+        
+        .speed-btn {
+            background-color: #2ecc71;
+            color: white;
+        }
+        
+        .speed-btn:hover {
+            background-color: #27ae60;
+            transform: translateY(-2px);
+        }
+        
+        .speed-btn.active {
+            background-color: #e74c3c;
+            box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.3);
+        }
+        
+        .color-btn {
+            width: 40px;
+            height: 40px;
+            padding: 0;
+            border-radius: 50%;
+            border: 3px solid transparent;
+            transition: all 0.3s ease;
+        }
+        
+        .color-btn:hover {
+            transform: scale(1.1);
+        }
+        
+        .color-btn.active {
+            border-color: #333;
+            box-shadow: 0 0 0 2px white, 0 0 0 4px #333;
+        }
+        
+        .fill-btn {
+            background-color: #9b59b6;
+            color: white;
+        }
+        
+        .fill-btn:hover {
+            background-color: #8e44ad;
+            transform: translateY(-2px);
+        }
+        
+        .fill-btn.active {
+            background-color: #e74c3c;
+            box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.3);
+        }
+        
+        #clearBtn {
+            background-color: #e74c3c;
+            color: white;
+        }
+        
+        #clearBtn:hover {
+            background-color: #c0392b;
+            transform: translateY(-2px);
+        }
+        
+        #colorPickerBtn {
+            background-color: #9b59b6;
+            color: white;
+        }
+        
+        #colorPickerBtn:hover {
+            background-color: #8e44ad;
+            transform: translateY(-2px);
+        }
+        
+        .color-picker-container {
+            display: none;
+            position: absolute;
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            box-shadow: 0 5px 15px rgba(0,0,0,0.2);
+            z-index: 100;
+            margin-top: 10px;
+        }
+        
+        .color-picker-container.show {
+            display: block;
+        }
+        
+        .info {
+            background-color: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+            max-width: 600px;
+            margin: 0 auto 20px;
+        }
+        
+        .info h2 {
+            color: #e74c3c;
+            margin-bottom: 10px;
+        }
+        
+        .info p {
+            line-height: 1.6;
+            margin-bottom: 15px;
+        }
+        
+        .pencil-icon {
+            display: inline-block;
+            width: 24px;
+            height: 24px;
+            background-color: #333;
+            transform: rotate(45deg);
+            margin: 0 5px;
+            position: relative;
+        }
+        
+        .pencil-icon:after {
+            content: '';
+            position: absolute;
+            top: -5px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 5px solid transparent;
+            border-right: 5px solid transparent;
+            border-bottom: 5px solid #e74c3c;
+        }
+        
+        .copyright {
+            margin-top: 20px;
+            padding: 15px;
+            color: #666;
+            font-size: 0.9rem;
+            text-align: center;
+            border-top: 1px solid #ddd;
+            width: 100%;
+        }
+        
+        .copyright a {
+            color: #3498db;
+            text-decoration: none;
+            font-weight: 600;
+        }
+        
+        .copyright a:hover {
+            color: #2980b9;
+            text-decoration: underline;
+        }
+        
+        @media (max-width: 650px) {
+            .canvas-container {
+                width: 100%;
+                height: 350px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Dibujador de Figuras a Lápiz <span class="pencil-icon"></span></h1>
+        <p class="subtitle">Selecciona una figura y la velocidad para ver cómo se dibuja</p>
+        
+        <div class="canvas-container">
+            <canvas id="drawingCanvas" width="600" height="400"></canvas>
+        </div>
+        
+        <div class="controls">
+            <div class="figure-buttons">
+                <button class="figure-btn" data-figure="heart">Corazón</button>
+                <button class="figure-btn" data-figure="flower">Flor</button>
+                <button class="figure-btn" data-figure="circle">Círculo</button>
+                <button class="figure-btn" data-figure="triangle">Triángulo</button>
+            </div>
+            
+            <div class="speed-buttons">
+                <button class="speed-btn active" data-speed="slow">Lento</button>
+                <button class="speed-btn" data-speed="medium">Medio</button>
+                <button class="speed-btn" data-speed="fast">Rápido</button>
+            </div>
+            
+            <div class="fill-buttons">
+                <button class="fill-btn" data-fill="outline">Solo Contorno</button>
+                <button class="fill-btn active" data-fill="filled">Relleno</button>
+            </div>
+            
+            <div style="position: relative;">
+                <button id="colorPickerBtn">Seleccionar Color</button>
+                <div class="color-picker-container" id="colorPickerContainer">
+                    <div class="color-buttons">
+                        <button class="color-btn active" data-color="#333333" style="background-color: #333333;"></button>
+                        <button class="color-btn" data-color="#e74c3c" style="background-color: #e74c3c;"></button>
+                        <button class="color-btn" data-color="#3498db" style="background-color: #3498db;"></button>
+                        <button class="color-btn" data-color="#2ecc71" style="background-color: #2ecc71;"></button>
+                        <button class="color-btn" data-color="#f39c12" style="background-color: #f39c12;"></button>
+                        <button class="color-btn" data-color="#9b59b6" style="background-color: #9b59b6;"></button>
+                    </div>
+                </div>
+            </div>
+            
+            <button id="clearBtn">Borrar Todo</button>
+        </div>
+        
+        <div class="info">
+            <h2>Instrucciones</h2>
+            <p>1. Selecciona una figura de las opciones disponibles</p>
+            <p>2. Elige la velocidad de dibujo (lento, medio o rápido)</p>
+            <p>3. Decide si quieres solo el contorno o la figura rellena</p>
+            <p>4. Selecciona un color para la figura</p>
+            <p>5. Observa cómo se dibuja la figura con efecto de lápiz realista</p>
+            <p>6. Usa el botón "Borrar Todo" para limpiar el lienzo</p>
+        </div>
+        
+        <div class="copyright">
+            © Powered By <a href="#" target="_blank">Banxter Dev</a>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('drawingCanvas');
+        const ctx = canvas.getContext('2d');
+        const figureButtons = document.querySelectorAll('.figure-btn');
+        const speedButtons = document.querySelectorAll('.speed-btn');
+        const colorButtons = document.querySelectorAll('.color-btn');
+        const fillButtons = document.querySelectorAll('.fill-btn');
+        const clearBtn = document.getElementById('clearBtn');
+        const colorPickerBtn = document.getElementById('colorPickerBtn');
+        const colorPickerContainer = document.getElementById('colorPickerContainer');
+        
+        let currentSpeed = 'slow';
+        let isDrawing = false;
+        let animationId = null;
+        let currentColor = '#333333';
+        let fillMode = 'filled';
+        
+        // Configurar velocidad activa
+        speedButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                speedButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentSpeed = btn.dataset.speed;
+            });
+        });
+        
+        // Configurar color activo
+        colorButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                colorButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                currentColor = btn.dataset.color;
+                colorPickerContainer.classList.remove('show');
+            });
+        });
+        
+        // Configurar modo de relleno
+        fillButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                fillButtons.forEach(b => b.classList.remove('active'));
+                btn.classList.add('active');
+                fillMode = btn.dataset.fill;
+            });
+        });
+        
+        // Mostrar/ocultar selector de colores
+        colorPickerBtn.addEventListener('click', () => {
+            colorPickerContainer.classList.toggle('show');
+        });
+        
+        // Cerrar selector de colores al hacer clic fuera
+        document.addEventListener('click', (e) => {
+            if (!colorPickerBtn.contains(e.target) && !colorPickerContainer.contains(e.target)) {
+                colorPickerContainer.classList.remove('show');
+            }
+        });
+        
+        // Función para limpiar el canvas
+        function clearCanvas() {
+            if (animationId) {
+                cancelAnimationFrame(animationId);
+                isDrawing = false;
+            }
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+        
+        // Obtener velocidad en milisegundos
+        function getSpeedDelay() {
+            switch(currentSpeed) {
+                case 'slow': return 50;
+                case 'medium': return 20;
+                case 'fast': return 5;
+                default: return 30;
+            }
+        }
+        
+        // Función para dibujar con efecto de lápiz
+        function drawWithPencilEffect(points, closePath = false) {
+            if (points.length < 2) return;
+            
+            const delay = getSpeedDelay();
+            let currentIndex = 0;
+            
+            function drawSegment() {
+                if (currentIndex >= points.length - 1) {
+                    // Si es modo relleno, rellenar la figura
+                    if (fillMode === 'filled' && closePath) {
+                        ctx.fillStyle = currentColor + '40'; // Color con transparencia
+                        ctx.fill();
+                    }
+                    isDrawing = false;
+                    return;
+                }
+                
+                // Configurar estilo de lápiz con variaciones
+                ctx.lineWidth = 1.5 + Math.random() * 1.5;
+                
+                // Aplicar el color seleccionado con variaciones de opacidad
+                const hex = currentColor.replace('#', '');
+                const r = parseInt(hex.substr(0, 2), 16);
+                const g = parseInt(hex.substr(2, 2), 16);
+                const b = parseInt(hex.substr(4, 2), 16);
+                const opacity = 0.7 + Math.random() * 0.3;
+                
+                ctx.strokeStyle = `rgba(${r}, ${g}, ${b}, ${opacity})`;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                
+                // Si es el primer punto, comenzar el path
+                if (currentIndex === 0) {
+                    ctx.beginPath();
+                    ctx.moveTo(points[currentIndex].x, points[currentIndex].y);
+                }
+                
+                // Añadir pequeñas variaciones para efecto de lápiz
+                const nextIndex = currentIndex + 1;
+                const variationX = (Math.random() - 0.5) * 0.8;
+                const variationY = (Math.random() - 0.5) * 0.8;
+                
+                ctx.lineTo(
+                    points[nextIndex].x + variationX,
+                    points[nextIndex].y + variationY
+                );
+                
+                ctx.stroke();
+                
+                currentIndex++;
+                
+                if (currentIndex < points.length - 1) {
+                    setTimeout(drawSegment, delay);
+                } else {
+                    // Cerrar el path si es necesario
+                    if (closePath) {
+                        ctx.closePath();
+                        ctx.stroke();
+                        
+                        // Rellenar si está en modo relleno
+                        if (fillMode === 'filled') {
+                            ctx.fillStyle = currentColor + '40'; // Color con transparencia
+                            ctx.fill();
+                        }
+                    }
+                    isDrawing = false;
+                }
+            }
+            
+            drawSegment();
+        }
+        
+        // Generar puntos para el corazón
+        function generateHeartPoints() {
+            const points = [];
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const size = 80;
+            
+            for (let t = 0; t <= 2 * Math.PI; t += 0.05) {
+                const x = 16 * Math.pow(Math.sin(t), 3);
+                const y = 13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t);
+                
+                points.push({
+                    x: centerX - x * size/16,
+                    y: centerY - y * size/16
+                });
+            }
+            
+            return points;
+        }
+        
+        // Generar puntos para la flor
+        function generateFlowerPoints() {
+            const points = [];
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const size = 70;
+            
+            for (let t = 0; t <= 2 * Math.PI; t += 0.05) {
+                const r = size * (1 + 0.5 * Math.sin(6 * t));
+                const x = r * Math.cos(t);
+                const y = r * Math.sin(t);
+                
+                points.push({
+                    x: centerX + x,
+                    y: centerY + y
+                });
+            }
+            
+            return points;
+        }
+        
+        // Generar puntos para el círculo
+        function generateCirclePoints() {
+            const points = [];
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const radius = 80;
+            
+            for (let t = 0; t <= 2 * Math.PI; t += 0.05) {
+                points.push({
+                    x: centerX + radius * Math.cos(t),
+                    y: centerY + radius * Math.sin(t)
+                });
+            }
+            
+            return points;
+        }
+        
+        // Generar puntos para el triángulo
+        function generateTrianglePoints() {
+            const points = [];
+            const centerX = canvas.width / 2;
+            const centerY = canvas.height / 2;
+            const size = 100;
+            
+            // Vértices del triángulo equilátero
+            const top = { x: centerX, y: centerY - size };
+            const left = { x: centerX - size * 0.866, y: centerY + size/2 };
+            const right = { x: centerX + size * 0.866, y: centerY + size/2 };
+            
+            // Lado izquierdo
+            for (let i = 0; i <= 20; i++) {
+                const t = i / 20;
+                points.push({
+                    x: top.x + (left.x - top.x) * t,
+                    y: top.y + (left.y - top.y) * t
+                });
+            }
+            
+            // Lado base
+            for (let i = 0; i <= 20; i++) {
+                const t = i / 20;
+                points.push({
+                    x: left.x + (right.x - left.x) * t,
+                    y: left.y + (right.y - left.y) * t
+                });
+            }
+            
+            // Lado derecho (volver al punto inicial)
+            for (let i = 0; i <= 20; i++) {
+                const t = i / 20;
+                points.push({
+                    x: right.x + (top.x - right.x) * t,
+                    y: right.y + (top.y - right.y) * t
+                });
+            }
+            
+            return points;
+        }
+        
+        // Dibujar figura seleccionada
+        function drawFigure(figureType) {
+            if (isDrawing) return;
+            
+            clearCanvas();
+            isDrawing = true;
+            
+            let points = [];
+            let closePath = true; // Todas las figuras se pueden cerrar
+            
+            switch(figureType) {
+                case 'heart':
+                    points = generateHeartPoints();
+                    break;
+                case 'flower':
+                    points = generateFlowerPoints();
+                    break;
+                case 'circle':
+                    points = generateCirclePoints();
+                    break;
+                case 'triangle':
+                    points = generateTrianglePoints();
+                    break;
+            }
+            
+            drawWithPencilEffect(points, closePath);
+        }
+        
+        // Event listeners para botones de figuras
+        figureButtons.forEach(btn => {
+            btn.addEventListener('click', () => {
+                drawFigure(btn.dataset.figure);
+            });
+        });
+        
+        // Event listener para borrar
+        clearBtn.addEventListener('click', clearCanvas);
+        
+        // Dibujar un corazón al cargar la página
+        window.addEventListener('load', () => {
+            setTimeout(() => drawFigure('heart'), 500);
+        });
+    </script>
+</body>
+</html>
